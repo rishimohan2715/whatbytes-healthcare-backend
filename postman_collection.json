@@ -1,0 +1,230 @@
+{
+  "info": {
+    "name": "WhatBytes Healthcare Backend Assignment",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api" },
+    { "key": "access_token", "value": "" },
+    { "key": "patient_id", "value": "" },
+    { "key": "doctor_id", "value": "" },
+    { "key": "mapping_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/auth/register/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Rishi Mohan\",\"email\":\"rishi@example.com\",\"password\":\"StrongPass123!\"}"
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/auth/login/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"rishi@example.com\",\"password\":\"StrongPass123!\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('access_token', data.access);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Patient",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "{{base_url}}/patients/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"John Doe\",\"age\":45,\"gender\":\"M\",\"address\":\"Bengaluru\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('patient_id', data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List Patients",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/patients/"
+      }
+    },
+    {
+      "name": "Get Patient Detail",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/patients/{{patient_id}}/"
+      }
+    },
+    {
+      "name": "Update Patient",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "{{base_url}}/patients/{{patient_id}}/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"John Doe Jr.\",\"age\":46,\"gender\":\"M\",\"address\":\"Bengaluru\"}"
+        }
+      }
+    },
+    {
+      "name": "Delete Patient",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/patients/{{patient_id}}/"
+      }
+    },
+    {
+      "name": "Create Doctor",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "{{base_url}}/doctors/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Dr. Smith\",\"specialization\":\"Cardiology\",\"email\":\"smith@clinic.com\",\"phone_number\":\"9999999999\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('doctor_id', data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List Doctors",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/doctors/"
+      }
+    },
+    {
+      "name": "Get Doctor Detail",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/doctors/{{doctor_id}}/"
+      }
+    },
+    {
+      "name": "Update Doctor",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "{{base_url}}/doctors/{{doctor_id}}/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Dr. Smith\",\"specialization\":\"Interventional Cardiology\",\"email\":\"smith@clinic.com\",\"phone_number\":\"9999999999\"}"
+        }
+      }
+    },
+    {
+      "name": "Delete Doctor",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/doctors/{{doctor_id}}/"
+      }
+    },
+    {
+      "name": "Create Mapping",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{access_token}}" }
+        ],
+        "url": "{{base_url}}/mappings/",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"patient\":{{patient_id}},\"doctor\":{{doctor_id}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('mapping_id', data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List All Mappings",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/mappings/"
+      }
+    },
+    {
+      "name": "Get Doctors For Patient",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/mappings/{{patient_id}}/"
+      }
+    },
+    {
+      "name": "Delete Mapping",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+        "url": "{{base_url}}/mappings/{{mapping_id}}/"
+      }
+    }
+  ]
+}
