@@ -1,119 +1,115 @@
-# Healthcare Backend — Django + DRF + JWT + PostgreSQL
+# Healthcare Backend
 
-A backend system for a healthcare application: user registration/login,
-patient records, doctor records, and patient-doctor mappings, all behind
-JWT authentication.
+A REST API for managing patients, doctors, and patient-doctor assignments, built with Django and Django REST Framework. All resources are protected by JWT authentication, and patient records are scoped to the user who created them.
 
-## Stack
+## Tech Stack
 
-- Django 5.2 + Django REST Framework
-- PostgreSQL (via `psycopg2-binary`)
-- JWT auth via `djangorestframework-simplejwt`
-- Config via environment variables (`python-decouple`)
+- **Framework:** Django 5.2, Django REST Framework
+- **Database:** PostgreSQL (via `psycopg2-binary`)
+- **Authentication:** JWT via `djangorestframework-simplejwt`
+- **Configuration:** Environment variables via `python-decouple`
 
-## Setup
+## Getting Started
 
-1. **Clone and create a virtualenv**
+### Prerequisites
+
+- Python 3
+- PostgreSQL 16 (or Docker, to run the bundled `docker-compose.yml`)
+
+### Installation
+
+1. Create and activate a virtual environment, then install dependencies:
+
    ```bash
    python3 -m venv venv
    source venv/bin/activate
    pip install -r requirements.txt
    ```
 
-2. **Start PostgreSQL.** Easiest with Docker:
+2. Start PostgreSQL. With Docker:
+
    ```bash
    docker compose up -d
    ```
-   Or point `DB_HOST`/`DB_PORT`/etc. in `.env` at any Postgres instance you already have running.
 
-3. **Configure environment variables**
+   Or point the `DB_*` variables at an existing PostgreSQL instance.
+
+3. Create your environment file and set `SECRET_KEY` and the database credentials:
+
    ```bash
    cp .env.example .env
-   # then edit .env: set a real SECRET_KEY and your DB credentials
    ```
 
-4. **Run migrations and start the server**
+4. Apply migrations and start the development server:
+
    ```bash
    python manage.py migrate
    python manage.py runserver
    ```
 
-5. **Run the test suite**
+5. Run the test suite:
+
    ```bash
    python manage.py test healthcare
    ```
-   (17 tests, covering auth, ownership scoping, validation, and mapping rules.)
 
-> **Note:** `.env` also supports `USE_SQLITE_FOR_DEV=True`, which swaps
-> in a local SQLite file instead of Postgres. This exists purely so the
-> test suite / a quick smoke test can run on a machine with no Postgres
-> server reachable yet — leave it `False` (the default) for a real
-> Postgres-backed run, per the assignment spec.
+> **Development fallback:** Setting `USE_SQLITE_FOR_DEV=True` in `.env` switches the database to a local SQLite file. This is intended only for local testing without a running PostgreSQL server. Leave it unset or `False` for PostgreSQL.
 
 ## API Reference
 
-All endpoints below except register/login require `Authorization: Bearer <access_token>`.
+All endpoints except register and login require the header `Authorization: Bearer <access_token>`.
 
-### Auth
-| Method | Endpoint | Body | Notes |
+### Authentication
+
+| Method | Endpoint | Request Body | Description |
 |---|---|---|---|
-| POST | `/api/auth/register/` | `name, email, password` | Returns the created user (no password) |
-| POST | `/api/auth/login/` | `email, password` | Returns `{access, refresh}` JWT pair |
+| POST | `/api/auth/register/` | `name`, `email`, `password` | Creates a user. Returns `id`, `name`, `email`. |
+| POST | `/api/auth/login/` | `email`, `password` | Returns an `access` and `refresh` token pair. |
 
 ### Patients
-| Method | Endpoint | Notes |
+
+| Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/patients/` | `name, age, gender, address` — creates a patient owned by the caller |
-| GET | `/api/patients/` | Lists only patients created by the authenticated user |
-| GET | `/api/patients/<id>/` | 403 if you don't own this patient |
-| PUT | `/api/patients/<id>/` | Owner-only |
-| DELETE | `/api/patients/<id>/` | Owner-only |
+| POST | `/api/patients/` | Creates a patient owned by the authenticated user. Body: `name`, `age`, `gender`, `address`. |
+| GET | `/api/patients/` | Lists patients owned by the authenticated user. |
+| GET | `/api/patients/<id>/` | Retrieves a patient. Returns 403 if the user does not own it. |
+| PUT | `/api/patients/<id>/` | Updates a patient. Owner only. |
+| DELETE | `/api/patients/<id>/` | Deletes a patient. Owner only. |
 
 ### Doctors
-| Method | Endpoint | Notes |
+
+| Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/doctors/` | `name, specialization, email, phone_number` |
-| GET | `/api/doctors/` | Any authenticated user sees all doctors |
-| GET / PUT / DELETE | `/api/doctors/<id>/` | |
+| POST | `/api/doctors/` | Creates a doctor. Body: `name`, `specialization`, `email`, `phone_number`. |
+| GET | `/api/doctors/` | Lists all doctors. Visible to any authenticated user. |
+| GET | `/api/doctors/<id>/` | Retrieves a doctor. |
+| PUT | `/api/doctors/<id>/` | Updates a doctor. |
+| DELETE | `/api/doctors/<id>/` | Deletes a doctor. |
 
 ### Patient-Doctor Mappings
-| Method | Endpoint | Notes |
+
+| Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/mappings/` | `patient, doctor` (IDs) — you can only map patients you own |
-| GET | `/api/mappings/` | All your mappings |
-| GET | `/api/mappings/<patient_id>/` | All doctors assigned to that patient |
-| DELETE | `/api/mappings/<id>/` | Removes a mapping (id is the mapping's own pk) |
+| POST | `/api/mappings/` | Assigns a doctor to a patient. Body: `patient`, `doctor` (IDs). The user must own the patient. |
+| GET | `/api/mappings/` | Lists mappings for patients owned by the authenticated user. |
+| GET | `/api/mappings/<patient_id>/` | Lists all doctors assigned to the given patient. |
+| DELETE | `/api/mappings/<id>/` | Removes a mapping by its own ID. |
 
-A ready-to-import Postman collection is in `postman_collection.json` —
-running Login first auto-populates the access token for every
-subsequent request via a test script.
+Note that `GET` and `DELETE` on `/api/mappings/<id>/` interpret the ID differently: `GET` treats it as a patient ID, and `DELETE` treats it as a mapping ID.
 
-## Design decisions worth knowing cold for the interview
+## Postman
 
-- **Why email-based login instead of Django's default username?** The
-  spec's register/login fields are name/email/password with no
-  username, so `email` is stored as the `username` field under the
-  hood and `authenticate()` is called with `username=email`.
-- **Why does `GET /api/patients/` filter by creator but
-  `GET /api/doctors/` doesn't?** The spec explicitly says patients are
-  "created by the authenticated user" for listing, but doctors are
-  just "retrieve all doctors" — doctors are treated as a shared
-  directory, patients as private records.
-- **Why one view class (`MappingByPatientOrIdView`) for two mapping
-  routes?** The spec reuses the same URL shape
-  (`/api/mappings/<id>/`) for two different things — GET by patient_id
-  vs. DELETE by mapping_id — so one view dispatches on HTTP method
-  rather than forcing two different URL patterns that don't match the
-  spec.
-- **Why reject duplicate patient-doctor mappings?** `unique_together`
-  on the model plus a serializer-level check (so it fails with a clean
-  400 instead of a raw IntegrityError/500).
-- **Why can't you assign a doctor to someone else's patient?** The
-  mapping serializer's `validate_patient` checks `patient.created_by`
-  against the request user — this is the same ownership rule as the
-  patient endpoints, just enforced one level deeper.
-- **Error format:** a custom DRF exception handler
-  (`healthcare/exceptions.py`) wraps every error response in
-  `{"error": {"detail": ..., "status_code": ...}}` so API consumers
-  don't need different parsing logic for validation errors vs. auth
-  errors vs. 404s.
+Import `postman_collection.json` into Postman. The Login request includes a test script that stores the returned access token as a collection variable, so subsequent requests authenticate automatically.
+
+## Design Notes
+
+- **Email-based login.** Registration and login use `email` rather than a username. Email is stored in Django's `username` field, and authentication is performed with `authenticate(username=email, ...)`.
+- **Ownership rules.** Patients are private to their creator: only the owner can read, update, delete, or map them. Doctors are a shared directory visible to all authenticated users.
+- **Shared mapping route.** `/api/mappings/<id>/` serves two operations, so one view class dispatches on HTTP method rather than defining two conflicting URL patterns.
+- **Duplicate prevention.** A patient-doctor pair can be mapped only once. This is enforced by a `unique_together` constraint on the model and checked in the serializer, so duplicates return a 400 response instead of a database error.
+- **Cross-user protection.** Mapping validation applies the same ownership check as the patient endpoints, so a user cannot assign a doctor to another user's patient.
+- **Consistent error format.** A custom exception handler (`healthcare/exceptions.py`) wraps all errors as `{"error": {"detail": ..., "status_code": ...}}`.
+
+## Testing
+
+The test suite contains 17 tests across authentication, patient ownership, doctor access, and mapping rules. Run it with `python manage.py test healthcare`.
